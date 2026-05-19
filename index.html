@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <!-- Apple Yerel Uygulama Modu Aktivasyonu -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Academic Matrix">
+
+<!-- Mobil Ekran Ölçekleme Sabitleyici (Yakýnlaþtýrma Hatalarýný Önler) -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+<!-- Uygulama Ýkonu (iPhone ana ekranýnda görünecek görsel linki) -->
+<link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/3413/3413535.png">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Academic Workspace Matrix v12</title>
+    <!-- Chart.js for Core Progress Analytics -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-main: #0f172a;       
+            --bg-card: #1e293b;       
+            --bg-input: #334155;      
+            --text-main: #f8fafc;     
+            --text-muted: #94a3b8;    
+            --border-color: #475569;  
+            --primary: #3b82f6;       
+            
+            --status-pending: #ef4444;
+            --status-studied: #3b82f6;
+            --status-revised: #10b981;
+            
+            --exam-important: #f59e0b;   
+            --exam-standard: #a855f7;    
+            --rest-day-color: #06b6d4;   
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-main); color: var(--text-main);
+            margin: 0; padding: 20px; display: flex; justify-content: center;
+        }
+
+        .container {
+            max-width: 1350px; width: 100%; background: var(--bg-card);
+            padding: 25px; border-radius: 16px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .header-section {
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 1px solid var(--border-color); padding-bottom: 15px; margin-bottom: 20px;
+        }
+
+        h1 { margin: 0; font-size: 22px; font-weight: 700; }
+
+        .panel-toggle-btn {
+            background-color: #475569; color: var(--text-main); border: none;
+            padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer;
+        }
+        .panel-toggle-btn:hover { background-color: var(--primary); }
+
+        #managementPanel {
+            display: none; background: #111827; border: 1px solid var(--border-color);
+            border-radius: 12px; padding: 20px; margin-bottom: 20px; animation: fadeIn 0.2s ease-out;
+        }
+
+        .main-layout {
+            display: grid; grid-template-columns: 1.8fr 1.2fr; gap: 20px;
+        }
+
+        @media (max-width: 1000px) {
+            .main-layout { grid-template-columns: 1fr; }
+        }
+
+        .card-wrapper {
+            background: rgba(15, 23, 42, 0.4); border: 1px solid var(--border-color);
+            border-radius: 12px; padding: 20px; margin-bottom: 20px;
+        }
+
+        h3 { margin-top: 0; margin-bottom: 15px; font-size: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+
+        .form-grid { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+        input, select {
+            background-color: var(--bg-input); color: var(--text-main);
+            border: 1px solid var(--border-color); padding: 8px 12px; border-radius: 6px; font-size: 13px; outline: none;
+        }
+        input[type="text"] { flex: 1; }
+        .btn-core {
+            background-color: var(--primary); color: white; border: none;
+            padding: 8px 14px; border-radius: 6px; font-weight: 600; cursor: pointer;
+        }
+
+        table { width: 100%; border-collapse: collapse; text-align: left; margin-top: 5px; }
+        th, td { padding: 10px; border-bottom: 1px solid var(--border-color); font-size: 13px; }
+        th { color: var(--text-muted); background: rgba(0,0,0,0.1); }
+
+        details.subject-folder {
+            background: rgba(15, 23, 42, 0.3); border: 1px solid var(--border-color);
+            border-radius: 8px; margin-bottom: 12px; padding: 12px;
+        }
+        details.subject-folder summary {
+            font-weight: 700; color: var(--primary); cursor: pointer; outline: none; font-size: 14px;
+            display: flex; align-items: center; justify-content: flex-start; flex-wrap: wrap;
+        }
+
+        .subject-note-container {
+            background: rgba(59, 130, 246, 0.06); border-left: 3px solid var(--primary);
+            padding: 10px; border-radius: 4px; margin: 10px 0; font-size: 12px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .topic-note-text {
+            font-size: 11px; color: #38bdf8; margin-top: 3px; font-style: italic; display: block;
+        }
+        .btn-mini {
+            background: rgba(255,255,255,0.1); border:none; color:var(--text-main);
+            padding: 2px 6px; border-radius: 4px; font-size: 11px; cursor: pointer; margin-left: 5px;
+        }
+        .btn-mini:hover { background: var(--primary); }
+
+        .inline-trigger { font-size: 11px; color: var(--primary); cursor: pointer; text-decoration: underline; display: inline-block; margin-top: 4px; }
+        .inline-resource-box { display: none; background: #1e293b; border: 1px dashed var(--border-color); border-radius: 6px; padding: 10px; margin-top: 6px; }
+        .resource-check-row { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; font-size: 12px; }
+        .resource-check-row input[type="checkbox"] { width: 14px; height: 14px; accent-color: var(--status-revised); cursor: pointer; }
+
+        .progress-bar-wrapper {
+            width: 70px; background: #334155; border-radius: 4px; height: 6px;
+            display: inline-block; margin-left: 10px; vertical-align: middle;
+            overflow: hidden; border: 1px solid #475569;
+        }
+        .progress-bar-fill { height: 100%; background: var(--status-revised); transition: width 0.3s ease; }
+
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 10px; }
+        .calendar-day {
+            background: rgba(15, 23, 42, 0.8); border: 1px solid var(--border-color);
+            border-radius: 6px; padding: 4px; min-height: 55px; display: flex; flex-direction: column; justify-content: space-between;
+        }
+        .calendar-day.today { border-color: var(--primary); background: rgba(59, 130, 246, 0.1); }
+        .calendar-day.rest-day-active { border-color: var(--rest-day-color); background: rgba(6, 182, 212, 0.15); }
+        .day-num { font-size: 10px; font-weight: 700; color: var(--text-muted); }
+        .day-content { font-size: 9px; margin-top: 2px; display: flex; flex-direction: column; gap: 2px; }
+        
+        .micro-badge { padding: 1px 3px; border-radius: 3px; color: white; font-size: 8px; font-weight: bold; display: block; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+        .micro-badge.topic { background-color: #475569; }
+        .micro-badge.exam-high { background-color: var(--exam-important); color: #000; }
+        .micro-badge.exam-low { background-color: var(--exam-standard); }
+        .micro-badge.rest { background-color: var(--rest-day-color); color: #000; text-align: center; }
+
+        .task-block {
+            background: #1e293b; padding: 12px; border-radius: 8px; border-left: 4px solid var(--status-pending); margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;
+        }
+        .task-block.overdue { border-left-color: var(--status-pending); }
+        .task-block.today-due { border-left-color: var(--primary); }
+
+        select.status-dropdown { padding: 4px 6px; border-radius: 8px; font-size: 12px; background: var(--bg-main); color:#fff; border:1px solid var(--border-color); cursor: pointer; }
+        .undo-banner {
+            display: none; background-color: #233554; border: 1px solid var(--primary); padding: 10px 15px; border-radius: 8px; margin-bottom: 15px; justify-content: space-between; align-items: center; font-size: 13px;
+        }
+        .undo-btn { background: var(--primary); border: none; color: white; padding: 4px 10px; border-radius: 4px; cursor: pointer; font-weight: 600; font-size: 12px; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header-section">
+        <h1>Academic Workspace Matrix</h1>
+        <button class="panel-toggle-btn" onclick="toggleManagementPanel()">?? Control Panel</button>
+    </div>
+
+    <!-- CONTROL PANEL DRAWER -->
+    <div id="managementPanel">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px;">
+            <div>
+                <h4 style="margin-top:0; color:var(--text-muted);">Plan New Subject Topic</h4>
+                <div class="form-grid">
+                    <input type="text" id="subjectInput" placeholder="Subject (e.g., Physics)">
+                    <input type="text" id="topicInput" placeholder="Topic Name">
+                    <input type="date" id="dateInput">
+                </div>
+                <div class="form-grid">
+                    <input type="text" id="resourcesInput" placeholder="Resources list (comma separated)">
+                    <button class="btn-core" onclick="addNewTopicRegistry()">Save Topic</button>
+                </div>
+            </div>
+            <div>
+                <h4 style="margin-top:0; color:var(--text-muted);">Register Upcoming Exam</h4>
+                <div class="form-grid">
+                    <input type="text" id="examSubjectInput" placeholder="Exam Subject (e.g., Physics)">
+                    <input type="text" id="examNameInput" placeholder="Exam Title">
+                </div>
+                <div class="form-grid">
+                    <input type="date" id="examDateInput">
+                    <select id="examPriorityInput">
+                        <option value="High">Important Priority</option>
+                        <option value="Low">Standard Priority</option>
+                    </select>
+                    <button class="btn-core" style="background-color:#8b5cf6;" onclick="addNewExamRegistry()">Save Exam</button>
+                </div>
+            </div>
+            <div>
+                <h4 style="margin-top:0; color:var(--text-muted);">Allocate Rest Day</h4>
+                <div class="form-grid">
+                    <input type="date" id="restDateInput">
+                    <button class="btn-core" style="background-color:var(--rest-day-color); color:#000;" onclick="assignRestDay()">Allocate Rest Day</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- DATA PORTABILITY BACKUP SECTION -->
+        <div style="margin-top: 20px; border-top: 1px solid var(--border-color); padding-top: 15px;">
+            <h4 style="margin-top:0; color:var(--text-muted);">Data Portability & Backup Management</h4>
+            <div class="form-grid">
+                <button class="btn-core" style="background-color: #10b981;" onclick="exportDatabaseJson()">Export Backup (.JSON)</button>
+                <input type="file" id="importFileInput" accept=".json" style="display: none;" onchange="importDatabaseJson(event)">
+                <button class="btn-core" style="background-color: #f59e0b; color: #000;" onclick="document.getElementById('importFileInput').click()">Import Backup (.JSON)</button>
+            </div>
+        </div>
+
+        <h4 style="margin-bottom: 5px; color: var(--text-muted); margin-top:20px;">Database Registry Master Tree</h4>
+        <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:15px; max-height:140px; overflow-y:auto;">
+            <table><thead><tr><th>Topics</th><th>Action</th></tr></thead><tbody id="masterTopicLogs"></tbody></table>
+            <table><thead><tr><th>Exams</th><th>Action</th></tr></thead><tbody id="masterExamLogs"></tbody></table>
+            <table><thead><tr><th>Rest Days</th><th>Action</th></tr></thead><tbody id="masterRestLogs"></tbody></table>
+        </div>
+    </div>
+
+    <div class="undo-banner" id="globalUndoBanner">
+        <span id="undoMessageText">Status changed.</span>
+        <button class="undo-btn" onclick="executeUndoAction()">Undo Last Action</button>
+    </div>
+
+    <div class="main-layout">
+        <div class="left-flow">
+            <div class="card-wrapper" style="border-color: rgba(239, 68, 68, 0.3);">
+                <h3 style="color: var(--status-pending);">Primary Focus: Today & Overdue</h3>
+                <div id="todayActionContainer"></div>
+            </div>
+
+            <div class="card-wrapper">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+                    <h3>Progressive Syllabus Matrix</h3>
+                    <select id="subjectDropdownFilter" onchange="syncDashboardViews()" style="min-width:180px;">
+                        <option value="all">All Disciplines Combined</option>
+                    </select>
+                </div>
+                <div id="syllabusDynamicContainer"></div>
+            </div>
+        </div>
+
+        <div class="right-flow">
+            <div class="card-wrapper" style="border-color: rgba(139, 92, 246, 0.3);">
+                <h3>30-Day Calendar Matrix Vector</h3>
+                <div class="calendar-grid" id="oneMonthCalendarView"></div>
+            </div>
+
+            <div class="card-wrapper">
+                <h3>Statistical Performance Index</h3>
+                <div style="max-width: 160px; margin: 0 auto 5px auto;">
+                    <canvas id="analyticsGraphNode"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let topics = JSON.parse(localStorage.getItem('examTopicsV8')) || [];
+    let exams = JSON.parse(localStorage.getItem('examTrackerExamsV8')) || [];
+    let restDays = JSON.parse(localStorage.getItem('examRestDaysV8')) || [];
+    let subjectNotes = JSON.parse(localStorage.getItem('examSubjectNotesV8')) || {};
+    
+    let undoBuffer = null; 
+    let centralChart = null;
+
+    document.addEventListener("DOMContentLoaded", () => { executeDataReconstructChain(); });
+
+    // NEW: Core Timezone-Safe Stabilizer Function (Fixes the 1-day shifting bug)
+    function getLocalISOString(dateObj) {
+        const year = dateObj.getFullYear();
+        const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+        const day = String(dateObj.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    }
+
+    function toggleManagementPanel() {
+        const p = document.getElementById('managementPanel');
+        p.style.display = (p.style.display === 'block') ? 'none' : 'block';
+    }
+
+    function commitDatabaseState() {
+        localStorage.setItem('examTopicsV8', JSON.stringify(topics));
+        localStorage.setItem('examTrackerExamsV8', JSON.stringify(exams));
+        localStorage.setItem('examRestDaysV8', JSON.stringify(restDays));
+        localStorage.setItem('examSubjectNotesV8', JSON.stringify(subjectNotes));
+    }
+
+    function exportDatabaseJson() {
+        const backupPayload = { topics, exams, restDays, subjectNotes, version: "12.0" };
+        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(backupPayload, null, 2));
+        const downloadAnchor = document.createElement('a');
+        downloadAnchor.setAttribute("href", dataStr);
+        downloadAnchor.setAttribute("download", `academic_matrix_v12_${getLocalISOString(new Date())}.json`);
+        document.body.appendChild(downloadAnchor);
+        downloadAnchor.click();
+        downloadAnchor.remove();
+    }
+
+    function importDatabaseJson(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                const parsedData = JSON.parse(e.target.result);
+                if (parsedData.topics && parsedData.exams && parsedData.restDays && parsedData.subjectNotes) {
+                    topics = parsedData.topics; exams = parsedData.exams; restDays = parsedData.restDays; subjectNotes = parsedData.subjectNotes;
+                    commitDatabaseState(); executeDataReconstructChain();
+                    alert("Backup database archive loaded successfully.");
+                } else { alert("Structural integrity check failed."); }
+            } catch (err) { alert("Runtime JSON parser fault."); }
+        };
+        reader.readAsText(file);
+    }
+
+    function addNewTopicRegistry() {
+        const sub = document.getElementById('subjectInput').value.trim();
+        const top = document.getElementById('topicInput').value.trim();
+        let date = document.getElementById('dateInput').value;
+        const resText = document.getElementById('resourcesInput').value.trim();
+
+        if (!sub || !top) { alert('Subject and Topic Name inputs are mandatory.'); return; }
+
+        if (!date) {
+            const matchedExam = exams.find(e => e.subject.toLowerCase() === sub.toLowerCase());
+            if (matchedExam) {
+                // Timezone-safe date modification computation path
+                let examParts = matchedExam.date.split('-');
+                let fallbackDate = new Date(examParts[0], examParts[1] - 1, examParts[2]);
+                fallbackDate.setDate(fallbackDate.getDate() - 1);
+                date = getLocalISOString(fallbackDate);
+            } else { alert('No corresponding exam found to automatically calculate target date baseline.'); return; }
+        }
+
+        const resourcesArray = resText ? resText.split(',').map((item, index) => ({
+            id: Date.now() + index, text: item.trim(), done: false
+        })) : [];
+
+        topics.push({ id: Date.now(), subject: sub, name: top, dueDate: date, status: 'Pending', resources: resourcesArray, note: '' });
+        commitDatabaseState(); executeDataReconstructChain();
+        document.getElementById('topicInput').value = ''; document.getElementById('resourcesInput').value = ''; document.getElementById('dateInput').value = '';
+    }
+
+    function addNewExamRegistry() {
+        const sub = document.getElementById('examSubjectInput').value.trim();
+        const name = document.getElementById('examNameInput').value.trim();
+        const date = document.getElementById('examDateInput').value;
+        const pri = document.getElementById('examPriorityInput').value;
+
+        if (!sub || !name || !date) { alert('Exam parameters definition syntax fault.'); return; }
+        exams.push({ id: Date.now(), subject: sub, name: name, date: date, priority: pri });
+        commitDatabaseState(); executeDataReconstructChain();
+        document.getElementById('examNameInput').value = '';
+    }
+
+    function assignRestDay() {
+        const date = document.getElementById('restDateInput').value;
+        if (!date) return;
+        if (!restDays.includes(date)) { restDays.push(date); commitDatabaseState(); executeDataReconstructChain(); }
+    }
+
+    function executeDataReconstructChain() { refreshControlPanelTables(); repopulateSubjectFilters(); syncDashboardViews(); }
+    function purgeTopic(id) { topics = topics.filter(t => t.id !== id); commitDatabaseState(); executeDataReconstructChain(); }
+    function purgeExam(id) { exams = exams.filter(e => e.id !== id); commitDatabaseState(); executeDataReconstructChain(); }
+    function purgeRestDay(date) { restDays = restDays.filter(d => d !== date); commitDatabaseState(); executeDataReconstructChain(); }
+
+    function updateTopicStatus(id, nextStatus) {
+        const idx = topics.findIndex(t => t.id === id);
+        if(idx !== -1) {
+            undoBuffer = { id: id, previousStatus: topics[idx].status };
+            topics[idx].status = nextStatus;
+            commitDatabaseState(); syncDashboardViews(); refreshControlPanelTables();
+            const banner = document.getElementById('globalUndoBanner');
+            document.getElementById('undoMessageText').textContent = `Status changed to "${nextStatus}".`;
+            banner.style.display = 'flex';
+            setTimeout(() => { banner.style.display = 'none'; }, 8000);
+        }
+    }
+
+    function executeUndoAction() {
+        if (undoBuffer) {
+            topics = topics.map(t => t.id === undoBuffer.id ? { ...t, status: undoBuffer.previousStatus } : t);
+            undoBuffer = null; commitDatabaseState(); syncDashboardViews(); refreshControlPanelTables();
+            document.getElementById('globalUndoBanner').style.display = 'none';
+        }
+    }
+
+    function toggleResourceCheckbox(topicId, resId) {
+        topics = topics.map(t => {
+            if (t.id === topicId) {
+                const subUpdated = t.resources.map(r => r.id === resId ? { ...r, done: !r.done } : r);
+                let calculatedStatus = t.status;
+                const evaluatedSafeCheck = subUpdated.length > 0 && subUpdated.every(r => r.done);
+                if (evaluatedSafeCheck) calculatedStatus = 'Studied';
+                return { ...t, resources: subUpdated, status: calculatedStatus };
+            }
+            return t;
+        });
+        commitDatabaseState(); syncDashboardViews();
+    }
+
+    function triggerTopicNotePrompt(id) {
+        const idx = topics.findIndex(t => t.id === id);
+        if (idx === -1) return;
+        const inputResponse = prompt("Enter short note/instruction for this specific topic:", topics[idx].note || '');
+        if (inputResponse !== null) {
+            topics[idx].note = inputResponse.trim();
+            commitDatabaseState(); syncDashboardViews();
+        }
+    }
+
+    function triggerSubjectNotePrompt(subjectName) {
+        const inputResponse = prompt(`Enter structural note guidelines for [${subjectName}]:`, subjectNotes[subjectName] || '');
+        if (inputResponse !== null) {
+            subjectNotes[subjectName] = inputResponse.trim();
+            commitDatabaseState(); syncDashboardViews();
+        }
+    }
+
+    function calculateProgressMetrics(t) {
+        if (!t.resources || t.resources.length === 0) return { percent: 0, html: '' };
+        const total = t.resources.length;
+        const done = t.resources.filter(r => r.done).length;
+        const percent = Math.round((done / total) * 100);
+        
+        const html = `
+            <div class="progress-bar-wrapper">
+                <div class="progress-bar-fill" style="width: ${percent}%;"></div>
+            </div>
+            <span style="font-size: 11px; color: var(--text-muted); margin-left: 4px;">${percent}%</span>
+        `;
+        return { percent, html };
+    }
+
+    function generateCountdownBadgeHTML(subjectName) {
+        const matchedExam = exams.find(e => e.subject.toLowerCase() === subjectName.toLowerCase());
+        if (!matchedExam) return '';
+        
+        // Timezone stabilized delta date math execution path
+        const today = new Date(); today.setHours(0,0,0,0);
+        const examParts = matchedExam.date.split('-');
+        const examDate = new Date(examParts[0], examParts[1] - 1, examParts[2]);
+        examDate.setHours(0,0,0,0);
+        
+        const diffTime = examDate - today;
+        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+        
+        if (diffDays > 0) {
+            return `<span style="background: rgba(245, 158, 11, 0.15); color: var(--exam-important); border: 1px solid var(--exam-important); padding: 2px 6px; border-radius: 6px; font-size: 11px; margin-left: 10px; font-weight: 600;">? ${diffDays} days left</span>`;
+        } else if (diffDays === 0) {
+            return `<span style="background: rgba(239, 68, 68, 0.15); color: var(--status-pending); border: 1px solid var(--status-pending); padding: 2px 6px; border-radius: 6px; font-size: 11px; margin-left: 10px; font-weight: 700;">?? EXAM TODAY</span>`;
+        } else {
+            return `<span style="background: rgba(16, 185, 129, 0.15); color: var(--status-revised); border: 1px solid var(--status-revised); padding: 2px 6px; border-radius: 6px; font-size: 11px; margin-left: 10px; font-weight: 600;">? Exam Passed</span>`;
+        }
+    }
+
+    document.addEventListener("click", function(e) {
+        if (e.target && e.target.classList.contains("inline-trigger")) {
+            const id = e.target.getAttribute("data-id");
+            const drawer = document.getElementById(`inline-drawer-${id}`);
+            if (drawer) drawer.style.display = (drawer.style.display === "block") ? "none" : "block";
+        }
+    });
+
+    function repopulateSubjectFilters() {
+        const filter = document.getElementById('subjectDropdownFilter');
+        const prev = filter.value;
+        const keys = [...new Set(topics.map(t => t.subject))];
+        filter.innerHTML = '<option value="all">All Disciplines Combined</option>';
+        keys.forEach(k => { filter.innerHTML += `<option value="${k}">${k}</option>`; });
+        if(keys.includes(prev)) filter.value = prev;
+    }
+
+    function refreshControlPanelTables() {
+        const tBody = document.getElementById('masterTopicLogs');
+        const eBody = document.getElementById('masterExamLogs');
+        const rBody = document.getElementById('masterRestLogs');
+        tBody.innerHTML = ''; eBody.innerHTML = ''; rBody.innerHTML = '';
+
+        topics.forEach(t => { tBody.innerHTML += `<tr><td><b>[${t.subject}]</b> ${t.name}</td><td><button class="btn-core" style="background:var(--status-pending); padding:2px 6px; font-size:11px;" onclick="purgeTopic(${t.id})">X</button></td></tr>`; });
+        exams.forEach(e => { eBody.innerHTML += `<tr><td><b>[${e.subject}]</b> ${e.name}</td><td><button class="btn-core" style="background:var(--status-pending); padding:2px 6px; font-size:11px;" onclick="purgeExam(${e.id})">X</button></td></tr>`; });
+        restDays.forEach(d => { rBody.innerHTML += `<tr><td><b>${d}</b></td><td><button class="btn-core" style="background:var(--status-pending); padding:2px 6px; font-size:11px;" onclick="purgeRestDay('${d}')">X</button></td></tr>`; });
+    }
+
+    function syncDashboardViews() {
+        const activeFilter = document.getElementById('subjectDropdownFilter').value;
+        topics.sort((a,b) => new Date(a.dueDate) - new Date(b.dueDate));
+        const subset = activeFilter === 'all' ? topics : topics.filter(t => t.subject === activeFilter);
+
+        renderTodayFocusView();
+        renderSyllabusDynamicLayout(activeFilter, subset);
+        renderOneMonthCalendarView();
+        buildAnalyticsDoughnutChart(subset);
+    }
+
+    function buildTopicHTMLBlock(t, dateInfoString, contextClass) {
+        let resourceElementsHTML = '';
+        if (t.resources && t.resources.length > 0) {
+            resourceElementsHTML += `<span class="inline-trigger" data-id="${t.id}">View Resources (${t.resources.length} nodes)</span>`;
+            resourceElementsHTML += `<div class="inline-resource-box" id="inline-drawer-${t.id}">`;
+            t.resources.forEach(r => {
+                resourceElementsHTML += `
+                    <div class="resource-check-row">
+                        <input type="checkbox" id="res-node-${r.id}" ${r.done ? 'checked' : ''} onchange="toggleResourceCheckbox(${t.id}, ${r.id})">
+                        <label for="res-node-${r.id}" style="text-decoration:${r.done ? 'line-through':'none'}; color:${r.done ? 'var(--text-muted)':'var(--text-main)'}; cursor:pointer; width:100%;">
+                            ${r.text}
+                        </label>
+                    </div>
+                `;
+            });
+            resourceElementsHTML += `</div>`;
+        }
+
+        const renderedShortNoteBlock = t.note ? `<span class="topic-note-text">?? Note: ${t.note}</span>` : '';
+        const progressMetrics = calculateProgressMetrics(t);
+
+        return `
+            <div class="task-block ${contextClass}">
+                <div style="flex:1; padding-right:15px;">
+                    <span style="font-size:11px; color:var(--text-muted); font-weight:700; text-transform:uppercase;">${t.subject}</span>
+                    <h5 style="margin:2px 0 2px 0; font-size:14px;">
+                        ${t.name} 
+                        <button class="btn-mini" onclick="triggerTopicNotePrompt(${t.id})">Note</button>
+                        ${progressMetrics.html}
+                    </h5>
+                    <p style="margin:0; font-size:11px; color:var(--text-muted);">${dateInfoString}</p>
+                    ${renderedShortNoteBlock}
+                    ${resourceElementsHTML}
+                </div>
+                <div>
+                    <select class="status-dropdown" onchange="updateTopicStatus(${t.id}, this.value)">
+                        <option value="Pending" ${t.status === 'Pending' ? 'selected' : ''}>Pending</option>
+                        <option value="Studied" ${t.status === 'Studied' ? 'selected' : ''}>Studied</option>
+                        <option value="Revised" ${t.status === 'Revised' ? 'selected' : ''}>Revised</option>
+                    </select>
+                </div>
+            </div>
+        `;
+    }
+
+    function renderTodayFocusView() {
+        const container = document.getElementById('todayActionContainer');
+        container.innerHTML = '';
+        
+        // FIXED LAYER: Use local timezone string generation node mapping instead of UTC ISO splits
+        const todayStr = getLocalISOString(new Date());
+
+        const activeQueue = topics.filter(t => t.dueDate <= todayStr && t.status !== 'Revised');
+        if(activeQueue.length === 0) {
+            container.innerHTML = '<p style="color:var(--status-revised); font-size:13px; text-align:center; padding:10px 0;">All core milestones for today clear.</p>';
+            return;
+        }
+
+        activeQueue.forEach(t => {
+            const overdue = t.dueDate < todayStr;
+            container.innerHTML += buildTopicHTMLBlock(t, overdue ? `Due: ${t.dueDate} (Overdue)` : `Due: ${t.dueDate} (Today)`, overdue ? 'overdue' : 'today-due');
+        });
+    }
+
+    function renderSyllabusDynamicLayout(activeFilter, subset) {
+        const container = document.getElementById('syllabusDynamicContainer');
+        container.innerHTML = '';
+
+        if (activeFilter === 'all') {
+            const groupings = {};
+            subset.forEach(t => {
+                if (!groupings[t.subject]) groupings[t.subject] = [];
+                groupings[t.subject].push(t);
+            });
+
+            const uniqueSubjects = Object.keys(groupings);
+            if (uniqueSubjects.length === 0) {
+                container.innerHTML = '<p style="color:var(--text-muted); font-size:13px; padding:10px 0;">No active dataset mappings found.</p>';
+                return;
+            }
+
+            uniqueSubjects.forEach(subKey => {
+                const folderNode = document.createElement('details');
+                folderNode.classList.add('subject-folder');
+                
+                const noteValue = subjectNotes[subKey] || '';
+                const subjectNoteSegmentHTML = `
+                    <div class="subject-note-container">
+                        <span><b>Subject Guidelines:</b> ${noteValue || 'No instructions written yet.'}</span>
+                        <button class="btn-mini" onclick="triggerSubjectNotePrompt('${subKey}')">Edit Note</button>
+                    </div>
+                `;
+
+                const countdownBadge = generateCountdownBadgeHTML(subKey);
+
+                let tableRowsHTML = '';
+                groupings[subKey].forEach(t => {
+                    const inlineNoteString = t.note ? `<span class="topic-note-text">?? Note: ${t.note}</span>` : '';
+                    const progressMetrics = calculateProgressMetrics(t);
+                    
+                    tableRowsHTML += `
+                        <tr>
+                            <td>
+                                <b>${t.name}</b> 
+                                <button class="btn-mini" onclick="triggerTopicNotePrompt(${t.id})">Note</button>
+                                ${progressMetrics.html}
+                                ${inlineNoteString}
+                            </td>
+                            <td>${t.dueDate}</td>
+                            <td>
+                                <select class="status-dropdown" onchange="updateTopicStatus(${t.id}, this.value)">
+                                    <option value="Pending" ${t.status === 'Pending' ? 'selected' : ''}>Pending</option>
+                                    <option value="Studied" ${t.status === 'Studied' ? 'selected' : ''}>Studied</option>
+                                    <option value="Revised" ${t.status === 'Revised' ? 'selected' : ''}>Revised</option>
+                                </select>
+                            </td>
+                        </tr>
+                    `;
+                });
+
+                folderNode.innerHTML = `
+                    <summary>${subKey} Hierarchy (${groupings[subKey].length} elements) ${countdownBadge}</summary>
+                    ${subjectNoteSegmentHTML}
+                    <table>
+                        <thead><tr><th>Topic Reference</th><th>Deadline</th><th>Status Node</th></tr></thead>
+                        <tbody>${tableRowsHTML}</tbody>
+                    </table>
+                `;
+                container.appendChild(folderNode);
+            });
+
+        } else {
+            const noteValue = subjectNotes[activeFilter] || '';
+            const countdownBadge = generateCountdownBadgeHTML(activeFilter);
+            
+            const subjectHeaderNoteHTML = `
+                <div class="subject-note-container">
+                    <span><b>Course Directives:</b> ${noteValue || 'No custom framework guidelines detailed.'} ${countdownBadge}</span>
+                    <button class="btn-mini" onclick="triggerSubjectNotePrompt('${activeFilter}')">Edit Course Note</button>
+                </div>
+            `;
+
+            let tableRowsHTML = '';
+            subset.forEach(t => {
+                const inlineNoteString = t.note ? `<span class="topic-note-text">?? Note: ${t.note}</span>` : '';
+                const progressMetrics = calculateProgressMetrics(t);
+                
+                tableRowsHTML += `
+                    <tr>
+                        <td>
+                            <b>${t.name}</b> <button class="btn-mini" onclick="triggerTopicNotePrompt(${t.id})">Note</button>
+                            ${progressMetrics.html}
+                            ${inlineNoteString}
+                        </td>
+                        <td>${t.dueDate}</td>
+                        <td>
+                            <select class="status-dropdown" onchange="updateTopicStatus(${t.id}, this.value)">
+                                    <option value="Pending" ${t.status === 'Pending' ? 'selected' : ''}>Pending</option>
+                                    <option value="Studied" ${t.status === 'Studied' ? 'selected' : ''}>Studied</option>
+                                    <option value="Revised" ${t.status === 'Revised' ? 'selected' : ''}>Revised</option>
+                            </select>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            container.innerHTML = `
+                ${subjectHeaderNoteHTML}
+                <table>
+                    <thead><tr><th>Topic Reference</th><th>Deadline</th><th>Status Node</th></tr></thead>
+                    <tbody>${tableRowsHTML}</tbody>
+                </table>
+            `;
+        }
+    }
+
+    // FIXED: Chronological Timezone-Matched 30-Day Grid Layout Engine
+    function renderOneMonthCalendarView() {
+        const view = document.getElementById('oneMonthCalendarView');
+        view.innerHTML = '';
+        
+        // Base Date anchor generation point (Today)
+        const baseAnchor = new Date();
+        const pivotTodayStr = getLocalISOString(baseAnchor);
+
+        for (let idx = 0; idx < 30; idx++) {
+            // Compute distinct local timestamps sequentially without shifting origin pointers
+            const cellDate = new Date(baseAnchor.getFullYear(), baseAnchor.getMonth(), baseAnchor.getDate() + idx);
+            const targetISOString = getLocalISOString(cellDate);
+
+            const dayTopics = topics.filter(t => t.dueDate === targetISOString && t.status !== 'Revised');
+            const dayExams = exams.filter(e => e.date === targetISOString);
+            const isRestDaySet = restDays.includes(targetISOString);
+
+            const monthLabel = cellDate.toLocaleString('en', { month: 'short' });
+            const numericDay = cellDate.getDate();
+            
+            let isTodayClass = targetISOString === pivotTodayStr ? 'today' : '';
+            if (isRestDaySet) isTodayClass += ' rest-day-active';
+
+            let dataBadgesHTML = '';
+            if (isRestDaySet) dataBadgesHTML += `<span class="micro-badge rest">REST DAY</span>`;
+            if (dayTopics.length > 0) dataBadgesHTML += `<span class="micro-badge topic">Tasks: ${dayTopics.length}</span>`;
+            
+            dayExams.forEach(e => {
+                const priorityClass = e.priority === 'High' ? 'exam-high' : 'exam-low';
+                const statusLabel = e.priority === 'High' ? 'CRIT' : 'EXAM';
+                dataBadgesHTML += `<span class="micro-badge ${priorityClass}" title="${e.subject}: ${e.name}">[${statusLabel}] ${e.subject}</span>`;
+            });
+
+            view.innerHTML += `
+                <div class="calendar-day ${isTodayClass}">
+                    <span class="day-num">${monthLabel} ${numericDay}</span>
+                    <div class="day-content">${dataBadgesHTML}</div>
+                </div>
+            `;
+        }
+    }
+
+    function buildAnalyticsDoughnutChart(subset) {
+        const p = subset.filter(t => t.status === 'Pending').length;
+        const s = subset.filter(t => t.status === 'Studied').length;
+        const r = subset.filter(t => t.status === 'Revised').length;
+
+        const ctx = document.getElementById('analyticsGraphNode').getContext('2d');
+        if (centralChart) centralChart.destroy();
+        if (subset.length === 0) return;
+
+        centralChart = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Pending', 'Studied', 'Revised'],
+                datasets: [{ data: [p, s, r], backgroundColor: ['#ef4444', '#3b82f6', '#10b981'], borderWidth: 0 }]
+            },
+            options: { responsive: true, plugins: { legend: { display: false } } }
+        });
+    }
+</script>
+</body>
+</html>
